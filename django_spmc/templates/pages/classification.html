@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% load static i18n %}
+{% load render_bundle from webpack_loader %}
+
+{% block css %}
+{% render_bundle 'main_page' 'css' %}
+{{ block.super }}
+{% endblock %}
+
+{% block javascript %}
+<script>
+  // Map Configuration
+  const tile_source = "{% get_media_prefix %}tiles/{{ scene.uuid }}/{z}/{x}/{y}.webp";
+  const map_center = JSON.parse("[{{ map_center.0 }}, {{ map_center.1 }}]");
+
+  // Session/Context Data
+  const user_id = {{ user_id }};
+  const scene_id = {{ scene_id }};
+  const algo_id = {{ algo_id }};
+  const csrf_token = "{{ csrf_token }}";
+
+  // Land Classes for Legend/Buttons
+  const land_classes = JSON.parse('{{ class_col_json|escapejs }}');
+
+  // API Endpoints
+  const api_get_url = "{% url 'api:superpixels-get-sp' %}";
+  const api_upd_url = "{% url 'api:superpixels-save-sp' %}";
+
+  // Miscellaneous Tiles
+  const misc_tiles = {
+      {% for misc in misc_tiles %}
+  "{{ misc.uuid }}": {
+    path: "{% get_media_prefix %}" + "{{misc.tiles_path}}".split("media/")[1] + "/{z}/{x}/{y}.webp",
+      name: '{{ misc.name }}',
+        descr: '{{ misc.description }}'
+  } {% if not forloop.last %}, {% endif %}
+  {% endfor %}
+    };
+</script>
+
+<!-- Main page dependencies -->
+{% render_bundle 'main_page' 'js' attrs='defer' %}
+{% endblock javascript %}
+
+{% block content %}
+{# ===================================== #}
+{# Floating Help Button #}
+{# ===================================== #}
+<!-- Floating Help Button -->
+<button id="help-btn" class="help-btn" title="Show Keybindings">?</button>
+
+<!-- Help Modal -->
+<div id="help-modal" class="help-modal-overlay">
+  <div class="help-modal-content">
+    <button id="help-modal-close" class="help-modal-close">&times;</button>
+    <h4>{% translate "Keyboard Shortcuts" %}</h4>
+    <div class="keybinding-list">
+      <div class="keybinding-row">
+        <span>{% translate "Next Unassigned Polygon" %}</span>
+        <span class="keybinding-key">Space</span>
+      </div>
+      <div class="keybinding-row">
+        <span>{% translate "Previous Polygon" %}</span>
+        <span class="keybinding-key">← Left Arrow</span>
+      </div>
+      <div class="keybinding-row">
+        <span>{% translate "Assign Land Class" %}</span>
+        <span class="keybinding-key">1-9 (NumPad/Digit)</span>
+      </div>
+      <div class="keybinding-row">
+        <span>{% translate "Switch Base Layer" %}</span>
+        <span class="keybinding-key">↑ / ↓ Arrows</span>
+      </div>
+      <div class="keybinding-row">
+        <span>{% translate "Zoom In/Out" %}</span>
+        <span class="keybinding-key">Ctrl + ↑ / ↓</span>
+      </div>
+      <div class="keybinding-row">
+        <span>{% translate "Toggle Satellite Map" %}</span>
+        <span class="keybinding-key">Ctrl + 9 (ESRI) / Ctrl + 0 (Bing)</span>
+      </div>
+      <div class="keybinding-row">
+        <span>{% translate "Toggle Misc Tiles" %}</span>
+        <span class="keybinding-key">Ctrl + 1-8</span>
+      </div>
+    </div>
+  </div>
+</div>
+{# ===================================== #}
+{# Loading overlay #}
+{# ===================================== #}
+<div id="map-loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text">{% translate "Loading Superpixels..." %}</div>
+</div>
+
+{# ===================================== #}
+{# Main part #}
+{# ===================================== #}
+<div class="row" id="row-main">
+  {% if not proj_id %}
+  <div class="col-12">
+    <div class="alert alert-warning">
+      {% translate "You did not select a project yet." %}
+      <a href="{% url 'home' %}" class="alert-link">{% translate "Please go to Projects and select one" %}</a>.
+    </div>
+  </div>
+  {% else %}
+  {% if not scene_id %}
+  <div class="col-12">
+    <div class="alert alert-warning">
+      {% translate "You did not select a scene yet." %}
+      <a href="{% url 'scene' %}" class="alert-link">{% translate "Please go to Scenes and select one" %}</a>.
+    </div>
+  </div>
+  {% else %}
+  {# ========================================== #}
+  {# Main Map Area (Two maps stacked) #}
+  {# ========================================== #}
+  <div class="col-lg-10 col-md-12 col-main position-relative">
+    <div class="container-fluid h-100 p-0">
+      <!-- Base Map + Vector Layer -->
+      <div id="map-sentinel"></div>
+      <!-- Hi-Res Overlay Map (pointer-events: none allows clicks to pass through) -->
+      <div id="map-sat""></div>
+          </div>
+        </div>
+
+        {# ========================================== #}
+        {# Sidebar Controls                           #}
+        {# ========================================== #}
+        <div class=" col-lg-2 col-md-12 col-main">
+        <div class="container-fluid">
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h6 class="card-title">{% translate "Info" %}</h6>
+              <p class="mb-1 small"><strong>Scene:</strong> {{ scene.name }}</p>
+              <p class="mb-1 small"><strong>Project:</strong> {{ scene.project.name }}</p>
+              <p class="mb-0 small"><strong>Algorithm:</strong> {{ algo_id }}</p>
+            </div>
+          </div>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h6 class="card-title">{% translate "Base Maps" %}</h6>
+              <div class="d-grid gap-2">
+                <button id="sentinel-button-1" type="button" class="btn btn-outline-primary btn-sm misc-btn">
+                  Sentinel RGB [Ctrl+1]
+                </button>
+                {% for misc in misc_tiles %}
+                <button id="sentinel-button-{{ forloop.counter|add:1 }}" type="button"
+                  class="btn btn-outline-primary btn-sm misc-btn">
+                  {{ misc.name }} [Ctrl+{{ forloop.counter|add:1 }}]
+                </button>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h6 class="card-title">{% translate "Helper Maps" %}</h6>
+              <div class="d-grid gap-2">
+                <button id="sat-button-9" type="button" class="btn btn-outline-secondary btn-sm misc-btn">ESRI
+                  [Ctrl+9]</button>
+                <button id="sat-button-0" type="button" class="btn btn-outline-secondary btn-sm misc-btn" disabled
+                  title="Provider unavailable">Future Hi-Res [Ctrl+0]</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h6 class="card-title">{% translate "Land Classes" %}</h6>
+              <div class="d-grid gap-2">
+                {% for lc in land_classes %}
+                  <button 
+                    id="class-btn-{{ lc.id }}" 
+                    type="button" 
+                    class="btn btn-sm class-btn" 
+                    style="background-color: {{ lc.color }}; color: white; border: none;"
+                    data-class-id="{{ lc.id }}"
+                    data-class-name="{{ lc.name }}"
+                  >
+                    [{{ lc.key }}] {{ lc.name }}
+                  </button>
+                {% empty %}
+                  <p class="text-danger small">{% translate "No land classes assigned to this project." %}</p>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <h6 class="card-title">{% translate "Navigation" %}</h6>
+              <div class="d-grid gap-2">
+                <button id="next-btn" type="button" class="btn btn-warning btn-sm">
+                  {% translate "Next" %} [Ctrl+Space]
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+      {% endif %}
+      {% endif %}
+    </div>
+    {% endblock content %}
+
+    {% block modal %}
+    <div class="modal fade" id="no-unassigned-poly-modal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h4 class="modal-title">{% translate "Scene Classified" %}</h4>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            {% translate "There are no unassigned polygons left for this algorithm. You can continue reviewing, or
+            select a new scene." %}
+          </div>
+          <div class="modal-footer">
+            <a href="{% url 'scene' %}" class="btn btn-primary">{% translate "Select New Scene" %}</a>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% translate "Close" %}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endblock modal %}
+
+    {% block inline_javascript %}
+      <script>
+        window.addEventListener('DOMContentLoaded', () => {
+          // Land Class Buttons
+          if (typeof land_classes !== 'undefined') {
+            land_classes.forEach(lc => {
+              const btn = document.getElementById(`class-btn-${lc.id}`);
+              if (btn) {
+                btn.addEventListener("click", () => {
+                  if (typeof assign_class === 'function') assign_class(lc.id, lc.color);
+                });
+              }
+            });
+          }
+
+          // Sentinel Base Button
+          const sentinelBtn = document.getElementById("sentinel-button-1");
+          if (sentinelBtn) {
+            sentinelBtn.addEventListener("click", () => {
+              if (typeof swap_misc_layers === 'function') swap_misc_layers("SentinelRGB");
+            });
+          }
+
+          // Misc Tile Buttons
+          {% for misc in misc_tiles %}
+            const miscBtn{{ forloop.counter }} = document.getElementById("sentinel-button-{{ forloop.counter|add:1 }}");
+            if (miscBtn{{ forloop.counter }}) {
+              miscBtn{{ forloop.counter }}.addEventListener("click", () => {
+                if (typeof swap_misc_layers === 'function') swap_misc_layers("{{ misc.name }}");
+              });
+            }
+          {% endfor %}
+
+          // Satellite Buttons
+          const satBtn9 = document.getElementById("sat-button-9");
+          if (satBtn9) satBtn9.addEventListener("click", () => { if (typeof swap_sat_layers === 'function') swap_sat_layers(9); });
+          
+          const satBtn0 = document.getElementById("sat-button-0");
+          if (satBtn0) satBtn0.addEventListener("click", () => { if (typeof swap_sat_layers === 'function') swap_sat_layers(0); });
+
+          // Next Polygon Button
+          const nextBtn = document.getElementById("next-btn");
+          if (nextBtn) nextBtn.addEventListener("click", () => { if (typeof select_next_poly === 'function') select_next_poly(); });
+        });
+      </script>
+    {% endblock inline_javascript %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load static i18n %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>{% translate "Service for manual labeling of satellite images based on superpixel segmentation" %}</h1>
+    <h2>{% translate "Please select a project you want to participate in" %}</h2>
+
+    {% if projects %}
+    <div class="row">
+        {% for proj in projects %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">{{ proj.name }}</h5>
+                    <p class="card-text">{{ proj.description }}</p>
+                    <form method="POST" action="{% url 'select_project' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="proj_id" value="{{ proj.id }}">
+                        <button type="submit" class="btn btn-primary">
+                            {% translate "Select" %}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        {% translate "No projects available at the moment." %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

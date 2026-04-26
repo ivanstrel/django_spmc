@@ -1,0 +1,21 @@
+# General
+# ------------------------------------------------------------------------------
+USE_DOCKER=yes
+IPYTHONDIR=/app/.ipython
+
+# Keycloack
+# ------------------------------------------------------------------------------
+KEYCLOAK_CLIENT_ID=spmc-local
+KEYCLOAK_CLIENT_SECRET=murJSYrluJwglr20Mx6vmcEv1h6ZHAjU
+KEYCLOAK_SERVER_URL=https://keycloak.eimlab.site/realms/eimlab/.well-known/openid-configuration
+
+# Email
+# ------------------------------------------------------------------------------
+EMAIL_HOST=mail.eimlab.site
+EMAIL_PORT=465
+EMAIL_HOST_USER=spmc@eimlab.site
+EMAIL_HOST_PASSWORD=SPMC_long_password_1
+EMAIL_USE_SSL=True
+EMAIL_USE_TLS=False
+DEFAULT_FROM_EMAIL=spmc@eimlab.site
+SERVER_EMAIL=spmc@eimlab.site

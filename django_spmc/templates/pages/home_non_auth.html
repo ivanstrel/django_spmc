@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load static i18n %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 text-center">
+            <div class="card shadow-sm">
+                <div class="card-body p-5">
+                    <h1 class="h3 mb-4">{% translate "Welcome to SPMC" %}</h1>
+                    <p class="lead mb-4">
+                        {% translate "To continue with satellite image labeling, please log in or register." %}
+                    </p>
+
+                    <div class="d-grid gap-2 col-8 mx-auto">
+                        <a href="{% url 'account_login' %}" class="btn btn-primary btn-lg">
+                            {% translate "Sign In" %}
+                        </a>
+                        <a href="{% url 'account_signup' %}" class="btn btn-outline-secondary btn-lg">
+                            {% translate "Sign Up" %}
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock content %}

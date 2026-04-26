@@ -1,0 +1,250 @@
+@import 'custom_bootstrap_vars';
+@import '~bootstrap/scss/bootstrap';
+
+// project specific CSS goes here
+
+///////////////
+// Variables //
+///////////////
+
+// Alert colors
+
+$white: #fff;
+$mint-green: #d6e9c6;
+$black: #000;
+$pink: #f2dede;
+$dark-pink: #eed3d7;
+$red: #b94a48;
+
+////////////
+// Alerts //
+////////////
+
+// bootstrap alert CSS, translated to the django-standard levels of
+// debug, info, success, warning, error
+
+.alert-debug {
+  background-color: $white;
+  border-color: $mint-green;
+  color: $black;
+}
+
+.alert-error {
+  background-color: $pink;
+  border-color: $dark-pink;
+  color: $red;
+}
+
+/////////////////////////
+// Classification page //
+/////////////////////////
+#row-main {
+  padding: 0 5px 0 5px;
+}
+
+div.col-main:first-child {
+  padding: 0 0 0 5px;
+}
+
+div.col-main:nth-child(2) {
+  padding: 0 0 0 0;
+}
+
+#map-sentinel {
+  width: 100%;
+  height: calc((100vh - 56px) / 2 - 7px);
+}
+
+#map-sat {
+  width: 100%;
+  height: calc((100vh - 56px) / 2 - 7px);
+}
+
+div.ol-viewport:first-child {
+  margin-bottom: 5px;
+}
+
+/* Custom Vector Toggle Control for OpenLayers button */
+.vector-toggle-control {
+  top: 65px;
+  /* Position below standard zoom controls */
+  left: .5em;
+
+  button {
+    background-color: #fff;
+    border: 1px solid #ccc;
+    border-radius: 2px;
+    box-shadow: 0 0 0 2px rgba(0, 60, 136, 0.5);
+    color: #333;
+    cursor: pointer;
+    font-size: 1.14em;
+    font-weight: bold;
+    height: 1.375em;
+    line-height: 1.375em;
+    padding: 0;
+    text-align: center;
+    width: 1.375em;
+
+    &:hover {
+      background-color: #f0f0f0;
+    }
+
+    &.active {
+      background-color: #e6f7ff;
+      border-color: #1890ff;
+      color: #1890ff;
+    }
+  }
+}
+
+.ol-touch .vector-toggle-control {
+  top: 80px;
+}
+
+/// ======================== ///
+/// Loading spinner overlay  ///
+/// ======================== ///
+/* Loading Overlay Styles */
+#map-loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(255, 255, 255, 0.8);
+  z-index: 2000;
+  /* Above maps and controls */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  visibility: hidden;
+  /* Hidden by default */
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+#map-loading-overlay.active {
+  visibility: visible;
+  opacity: 1;
+}
+
+.spinner {
+  border: 4px solid rgba(0, 0, 0, 0.1);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border-left-color: #09f;
+  animation: spin 1s linear infinite;
+  margin-bottom: 10px;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.loading-text {
+  color: #333;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+/* Prevent scrolling when loading */
+body.loading-active {
+  overflow: hidden;
+}
+
+/// ======================== ///
+/// Floating help button     ///
+/// ======================== ///
+
+/* Floating Help Button */
+.help-btn {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 3000;
+  /* Above everything */
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  font-size: 24px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s, background-color 0.2s;
+}
+
+.help-btn:hover {
+  background-color: #0056b3;
+  transform: scale(1.1);
+}
+
+/* Help Modal Overlay */
+.help-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 3001;
+  display: none;
+  /* Hidden by default */
+  justify-content: center;
+  align-items: center;
+}
+
+.help-modal-overlay.active {
+  display: flex;
+}
+
+.help-modal-content {
+  background-color: white;
+  padding: 20px;
+  border-radius: 8px;
+  max-width: 500px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  position: relative;
+}
+
+.help-modal-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #666;
+}
+
+.keybinding-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.keybinding-key {
+  font-weight: bold;
+  background-color: #f0f0f0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  font-family: monospace;
+}

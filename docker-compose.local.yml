@@ -1,0 +1,66 @@
+volumes:
+  django_spmc_local_postgres_data: {}
+  django_spmc_local_postgres_data_backups: {}
+
+# Define a custom network with explicit subnet to avoid conflicts
+networks:
+  django_spmc_local:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16  # Uncommon subnet, unlikely to conflict
+          gateway: 172.28.0.1
+
+services:
+  django:
+    build:
+      context: .
+      dockerfile: ./compose/local/django/Dockerfile
+    image: django_spmc_local_django
+    container_name: django_spmc_local_django
+    restart: no
+    depends_on:
+      - postgres
+    volumes:
+      - /app/.venv
+      - .:/app:z
+      - ./django_spmc/media:/app/django_spmc/media
+    env_file:
+      - ./.envs/.local/.django
+      - ./.envs/.local/.postgres
+    ports:
+      - '8000:8000'
+    command: /start
+    networks:
+      - django_spmc_local  # Attach to custom network
+
+  postgres:
+    build:
+      context: .
+      dockerfile: ./compose/production/postgres/Dockerfile
+    image: django_spmc_production_postgres
+    container_name: django_spmc_local_postgres
+    volumes:
+      - django_spmc_local_postgres_data:/var/lib/postgresql/18/docker
+      - django_spmc_local_postgres_data_backups:/backups
+    env_file:
+      - ./.envs/.local/.postgres
+    networks:
+      - django_spmc_local  # Attach to custom network
+
+  node:
+    build:
+      context: .
+      dockerfile: ./compose/local/node/Dockerfile
+    image: django_spmc_local_node
+    container_name: django_spmc_local_node
+    depends_on:
+      - django
+    volumes:
+      - .:/app:z
+      - /app/node_modules
+    command: npm run dev
+    ports:
+      - '3000:3000'
+    networks:
+      - django_spmc_local  # Attach to custom network

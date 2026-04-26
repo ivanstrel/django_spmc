@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load static i18n %}
+
+{% block content %}
+  <div class="container mt-4">
+    {% if not proj %}
+      <div class="alert alert-warning">
+        {% translate "You did not select a project yet." %}
+        <a href="{% url 'home' %}" class="alert-link">{% translate "Please go to Projects and select one" %}</a>.
+      </div>
+    {% else %}
+      <h1>{% translate "Project:" %} {{ proj.name }}</h1>
+      <p class="text-muted">{{ proj.description }}</p>
+      
+      <hr>
+      
+      <h2 class="mb-3">{% translate "Available Scenes & Algorithms" %}</h2>
+      
+      {% if scene_algo_pairs %}
+        <div class="row">
+          {% for pair in scene_algo_pairs %}
+            <div class="col-md-6 col-lg-4 mb-4">
+              <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                  <h5 class="card-title">{{ pair.scene.name }}</h5>
+                  <p class="card-text text-truncate">{{ pair.scene.description|default:"No description provided." }}</p>
+                  
+                  <div class="alert alert-secondary py-2">
+                    <small class="text-muted d-block">{% translate "Algorithm:" %}</small>
+                    <strong>{{ pair.algorithm.name }}</strong>
+                  </div>
+                  
+                  <p class="small text-muted">
+                    {% blocktranslate count counter=pair.sp_count %}
+                      {{ counter }} superpixel found
+                    {% plural %}
+                      {{ counter }} superpixels found
+                    {% endblocktranslate %}
+                  </p>
+
+                  <form method="POST" action="{% url 'select_scene' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="proj_id" value="{{ proj.id }}">
+                    <input type="hidden" name="scene_id" value="{{ pair.scene.id }}">
+                    <input type="hidden" name="algo_id" value="{{ pair.algorithm.id }}">
+                    
+                    <button type="submit" class="btn btn-primary w-100">
+                      {% translate "Start Classification" %}
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="alert alert-info">
+          {% translate "No scenes with generated superpixels found for this project." %}
+          <br>
+          <small>{% translate "Please upload raster and GeoJSON data via the Admin interface first." %}</small>
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
+{% endblock %}
